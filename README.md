@@ -1,107 +1,51 @@
-# Market Matrix & ACORD Auto-Filler Demo
+# Market Matrix · Trucking eligibility rules
 
-Small Python demo showing how to encode a **market matrix** for synthetic trucking risks, match risks to eligible markets, and generate a simplified ACORD-style JSON submission.
+[Open the live demo](https://bbell1618.github.io/market-matrix-demo/)
 
-This is a systems/automation example: all data is synthetic, and the focus is on modeling carrier appetite rules and building helper tools around them.
+An explainable rules engine that screens a trucking risk against eight fictional markets and builds a simplified ACORD-style JSON submission. All profiles, rules and market identifiers are synthetic.
 
----
+**Try it.** The example fleet passes three markets. Expand M02 to see why 12 trucks exceed its limit. Reduce the fleet to 10 trucks and check how the decisions change. Choose **Build submission** to review and download the current risk.
 
-## Features
+## How it works
 
-- Synthetic dataset of carriers/markets with:
-  - states written,
-  - size ranges,
-  - allowed commodities,
-  - simple appetite tags.
-- Synthetic dataset of trucking risks with:
-  - state, unit count, primary commodity,
-  - basic driver/violation info, etc.
-- Eligibility engine that:
-  - checks a `Risk` against each `Market`,
-  - returns all eligible markets and a “best choice”.
-- Simplified ACORD-style JSON builder that:
-  - takes a `Risk` + `Market`,
-  - outputs a JSON payload representing a basic submission.
+[rules.ts](rules.ts) holds the market definitions and the evaluation function. Each market receives all six checks, even after a failure.
 
----
+| Input | Pass condition |
+| --- | --- |
+| Base state | Listed in the market’s operating states |
+| Primary cargo | Listed among accepted cargo types |
+| Fleet size | Within the inclusive truck count range |
+| Operating radius | At or below the mileage cap |
+| Time in business | At or above the minimum years |
+| Claims in the last three years | At or below the maximum count |
 
-## Repository structure
+Eligibility requires all six checks to pass. Expand any row to compare the risk with each rule. The ring shows the eligible share. A market can fail several checks, so exclusion counts can overlap.
 
-```text
-market-matrix-demo/
-  README.md
-  requirements.txt
-  data/
-    markets.csv      # synthetic markets
-    risks.csv        # synthetic risks
-  src/
-    market_matrix/
-      __init__.py
-      models.py      # Market, Risk, MatchResult
-      rules.py       # appetite / eligibility logic
-      matcher.py     # match risks to markets
-      acord_filler.py# build simple ACORD-like JSON payload
-  notebooks/
-    01_market_exploration.ipynb
-    02_matching_and_acord_demo.ipynb
-  examples/
-    run_matching_demo.py
+**New risk** advances a deterministic seed, starting at 1. **Reset** returns to the fixed example and restarts that sequence. Manual edits take effect immediately.
+
+## Submission
+
+The builder maps the profile into a demonstration commercial auto quote inquiry with a synthetic applicant ID and an eligible market ID. If no market qualifies, the draft carries a null market ID. The file is a simplified example and does not implement or validate an official ACORD schema. Nothing is transmitted or submitted.
+
+## Run locally
+
+Use Node.js 24 and npm from the repository root.
+
+```sh
+npm ci
+npm run dev
 ```
-## Tech stack
-Python 3.10+
 
-pandas
+Open the local URL printed by Vite, including `/market-matrix-demo/`. Run the following commands to test, type-check, build and preview the production bundle.
 
-pydantic or dataclasses (for models)
+```sh
+npm test
+npm run build
+npm run preview
+```
 
-Jupyter
+This is a browser-only React and TypeScript app built with Vite. Tailwind CSS, Inter, Lucide icons and the D3 arc generator are bundled locally. Vitest covers the core calculations. No backend, credentials or external runtime services are required.
 
-## Getting started
-1. Clone the repo
-bash
-Copy code
-git clone https://github.com/bbell1618/market-matrix-demo.git
-cd market-matrix-demo
-2. Create & activate a virtual environment (optional)
-bash
-Copy code
-python -m venv .venv
-source .venv/bin/activate      # Linux/macOS
- or
-.\.venv\Scripts\activate       # Windows
-3. Install dependencies
-bash
-Copy code
-pip install -r requirements.txt
-Running the demo
-From the repo root:
+## GitHub Pages
 
-bash
-Copy code
-python examples/run_matching_demo.py
-This script will:
-
-load synthetic markets and risks from data/,
-
-pick one or more sample risks,
-
-print eligible markets,
-
-generate and display a simplified ACORD-style JSON submission for a chosen market.
-
-To explore interactively, start Jupyter:
-
-bash
-Copy code
-jupyter lab   # or jupyter notebook
-and open the notebooks:
-
-notebooks/01_market_exploration.ipynb
-
-notebooks/02_matching_and_acord_demo.ipynb
-
-## Concept overview
-A Market Matrix is a structured representation of carrier/MGA appetite rules: which states, fleet sizes, commodities, and risk profiles each market is willing to write.
-This demo encodes those rules as data + Python logic, then shows how a small matching engine and an ACORD-style JSON builder can automate parts of the submission process.
-
-All data here is synthetic; the design is meant to illustrate systems thinking + business rules + internal tooling, not to reflect any real carrier or client.
+Select **GitHub Actions** as the Pages source in repository settings. The [workflow](.github/workflows/pages.yml) tests and builds pull requests. A push to `main` or a manual run on `main` publishes `dist/` at the repository subpath.
